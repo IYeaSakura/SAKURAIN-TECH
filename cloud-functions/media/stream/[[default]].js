@@ -2,14 +2,14 @@ const UPSTREAM_ORIGIN = 'https://music.sakurain.net';
 const UPSTREAM_PREFIX = '/music/mp3/';
 const CACHE_HEADERS = 'public, max-age=2592000, immutable';
 
-function fail(status: number, message: string) {
+function fail(status, message) {
   return new Response(message, {
     status,
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });
 }
 
-export async function onRequestGet(context: { request: Request }) {
+export default async function onRequest(context) {
   const { request } = context;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return fail(405, 'Method Not Allowed');
