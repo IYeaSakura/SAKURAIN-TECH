@@ -39,10 +39,6 @@
       "source": "/feed.json",
       "destination": "https://api.sakurain.net/feed.json"
     },
-    {
-      "source": "/media/mp3/*",
-      "destination": "https://music.sakurain.net/music/mp3/:splat"
-    }
   ],
   "caches": [
     {
