@@ -38,6 +38,10 @@
     {
       "source": "/feed.json",
       "destination": "https://api.sakurain.net/feed.json"
+    },
+    {
+      "source": "/media/mp3/*",
+      "destination": "https://music.sakurain.net/music/mp3/:splat"
     }
   ],
   "caches": [
@@ -55,6 +59,10 @@
     },
     {
       "source": "/music/*",
+      "cacheTtl": 2592000
+    },
+    {
+      "source": "/media/mp3/*",
       "cacheTtl": 2592000
     },
     {
@@ -170,6 +178,19 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=2592000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/media/mp3/*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, immutable"
+        },
+        {
+          "key": "Accept-Ranges",
+          "value": "bytes"
         }
       ]
     },

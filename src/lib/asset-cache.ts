@@ -1,18 +1,20 @@
 /**
  * Client-side persistent cache for COS-hosted music assets.
  *
- * Stores audio files, cover images and lyric text in IndexedDB so assets are
- * downloaded from the CDN at most once. Cached entries are kept indefinitely
- * and reused on every subsequent visit, minimising CDN egress traffic. A size
- * cap per asset type and an LRU eviction policy protect browser storage. Audio
- * playback streams directly from the CDN on first visit while the file is
- * cached in the background; subsequent visits play from IndexedDB. Manual cache
- * clearing is exposed via clearAssetCache().
+ * Audio streams once through the same-origin /media/mp3/* proxy while the
+ * service worker stores the complete file in Cache Storage. Later plays are
+ * served locally with Range support and never touch the CDN again. Cover
+ * images and lyric text still use IndexedDB. Audio is kept indefinitely and
+ * only removed by an explicit clear (or browser storage pressure when the
+ * origin is not granted persistent storage). Manual clearing is exposed via
+ * clearAssetCache().
  */
 
 const DB_NAME = 'sakurain-asset-cache';
 const DB_VERSION = 2;
 const STORE_NAME = 'assets';
+const MEDIA_CACHE = 'sakurain-media-v1';
+const MEDIA_PREFIX = '/media/mp3/';
 
 const LIMITS = {
   audio: 512 * 1024 * 1024,
@@ -45,13 +47,6 @@ const blobUrlByCacheKey = new Map<string, string>();
  * played (and the one being preloaded) are never deleted from IndexedDB.
  */
 const protectedUrlRefs = new Map<string, number>();
-
-/**
- * Deduplicate concurrent downloads of the same audio path. The preload element
- * and the main player can request the same track at nearly the same time;
- * sharing one promise avoids downloading (and writing) it twice.
- */
-const audioCacheInFlight = new Map<string, Promise<void>>();
 
 /**
  * Mark an asset URL as currently in use. Calls are reference-counted so the
@@ -209,6 +204,87 @@ function normalizeCacheKey(url: string): string {
 export function resolveCacheKey(url: string): string {
   if (typeof window === 'undefined') return url;
   return normalizeCacheKey(url);
+}
+
+/**
+ * Map a CDN audio URL to the same-origin streaming proxy.
+ *
+ * The proxy path is what the service worker intercepts. Keeping the encoded
+ * file name intact means EdgeOne can forward the exact path to the music CDN.
+ */
+export function toAudioMediaUrl(src: string): string {
+  if (!src) return src;
+  if (src.startsWith(MEDIA_PREFIX)) return src;
+  try {
+    const parsed = new URL(
+      src,
+      typeof window === 'undefined' ? 'https://sakurain.net' : window.location.href
+    );
+    if (!CDN_FALLBACK_HOSTS.includes(parsed.hostname)) return src;
+    const match = parsed.pathname.match(/\/(?:music\/)?mp3\/([^/]+)$/);
+    if (!match?.[1]) return src;
+    return `${MEDIA_PREFIX}${match[1]}`;
+  } catch {
+    return src;
+  }
+}
+
+function mediaCacheRequestUrl(src: string): string | null {
+  if (typeof window === 'undefined') return null;
+  const mediaUrl = toAudioMediaUrl(src);
+  if (!mediaUrl.startsWith(MEDIA_PREFIX)) return null;
+  try {
+    return new URL(mediaUrl, window.location.origin).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when the complete file is already in Cache Storage. Unlike an
+ * IndexedDB blob lookup this does not allocate a playable URL.
+ */
+export async function hasCachedMedia(src: string): Promise<boolean> {
+  const cacheUrl = mediaCacheRequestUrl(src);
+  if (!cacheUrl || typeof caches === 'undefined') return false;
+  try {
+    const cache = await caches.open(MEDIA_CACHE);
+    return Boolean(await cache.match(cacheUrl, { ignoreVary: true }));
+  } catch {
+    return false;
+  }
+}
+
+export interface MediaCacheStats {
+  count: number;
+  bytes: number;
+}
+
+/** Size/count of locally cached songs, for the settings page. */
+export async function getMediaCacheStats(): Promise<MediaCacheStats> {
+  if (typeof caches === 'undefined') return { count: 0, bytes: 0 };
+  try {
+    const cache = await caches.open(MEDIA_CACHE);
+    const requests = await cache.keys();
+    let bytes = 0;
+    for (const request of requests) {
+      const response = await cache.match(request);
+      if (!response) continue;
+      bytes += Number(response.headers.get('content-length') || 0);
+    }
+    return { count: requests.length, bytes };
+  } catch {
+    return { count: 0, bytes: 0 };
+  }
+}
+
+export async function clearMediaCache(): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    await caches.delete(MEDIA_CACHE);
+  } catch {
+    // Cache deletion is best-effort.
+  }
 }
 
 /**
@@ -425,49 +501,16 @@ export function isPrefetchAllowed(): boolean {
   if (typeof navigator === 'undefined') return true;
   const connection = (
     navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: { saveData?: boolean; effectiveType?: string; type?: string };
     }
   ).connection;
   if (!connection) return true;
   if (connection.saveData) return false;
+  // 移动网络下不预取下一首：首listen已经会缓存正在播放的歌，
+  // 没必要为可能不会听的歌再花一份流量。
+  if (connection.type === 'cellular') return false;
   const type = connection.effectiveType;
   return type !== 'slow-2g' && type !== '2g';
-}
-
-/**
- * Download an audio file in the background and persist it to IndexedDB.
- * This does not block playback; the caller is expected to stream the file
- * directly from its original URL while caching happens asynchronously.
- */
-async function cacheAudioInBackground(url: string): Promise<void> {
-  if (!url || typeof window === 'undefined' || !isCacheable(url)) return;
-  if (!isPrefetchAllowed()) return;
-
-  const key = normalizeCacheKey(url);
-  const inFlight = audioCacheInFlight.get(key);
-  if (inFlight) return inFlight;
-
-  const task = (async () => {
-    try {
-      const existing = await getEntry(url);
-      if (isPlayableAudioBlob(existing?.blob)) return;
-
-      // Remove malformed entries (e.g. an HTML error page cached previously)
-      // before writing the fresh audio payload.
-      if (existing) await deleteEntry(url);
-
-      await fetchAndCache(url, 'audio');
-    } catch {
-      // Background caching is best-effort; playback is not affected.
-    }
-  })();
-
-  audioCacheInFlight.set(key, task);
-  try {
-    await task;
-  } finally {
-    audioCacheInFlight.delete(key);
-  }
 }
 
 /**
@@ -483,7 +526,7 @@ export function registerBlobUrl(blobUrl: string, originalUrl: string): void {
  * Revoke a blob URL and remove its original-URL mapping.
  */
 export function revokeBlobUrl(blobUrl: string): void {
-  URL.revokeObjectURL(blobUrl);
+  if (blobUrl.startsWith('blob:')) URL.revokeObjectURL(blobUrl);
   blobUrlToOriginalSrc.delete(blobUrl);
   for (const [key, value] of blobUrlByCacheKey) {
     if (value === blobUrl) blobUrlByCacheKey.delete(key);
@@ -505,15 +548,16 @@ interface CachedAudioResult {
 }
 
 /**
- * Look up an already cached audio blob without touching the network.
+ * Return the best playable URL without waiting on a network request.
  *
- * Returns a memoised blob URL when the track is in IndexedDB, otherwise null.
- * Used to prepare a playable source *before* the user taps play, so the click
- * handler can start playback synchronously (required by iOS) while still
- * playing from the local cache.
+ * Legacy IndexedDB audio entries still win (instant blob URL). Otherwise the
+ * same-origin proxy URL is returned; if the song is already in Cache Storage
+ * the player gets it locally, and if not the first request streams while the
+ * service worker stores it. Used to attach a source inside a user gesture so
+ * mobile browsers accept the first play().
  */
 export async function peekCachedAudioUrl(src: string): Promise<string | null> {
-  if (!src || typeof window === 'undefined' || !isCacheable(src)) return null;
+  if (!src || typeof window === 'undefined') return null;
 
   const key = normalizeCacheKey(src);
   const memoised = blobUrlByCacheKey.get(key);
@@ -521,45 +565,70 @@ export async function peekCachedAudioUrl(src: string): Promise<string | null> {
 
   try {
     const entry = await getEntry(src);
-    if (!entry?.blob || !isPlayableAudioBlob(entry.blob)) return null;
-    const blobUrl = URL.createObjectURL(entry.blob);
-    registerBlobUrl(blobUrl, src);
-    return blobUrl;
+    if (entry?.blob && isPlayableAudioBlob(entry.blob)) {
+      const blobUrl = URL.createObjectURL(entry.blob);
+      registerBlobUrl(blobUrl, src);
+      return blobUrl;
+    }
   } catch {
-    return null;
+    // Fall through to the media proxy URL.
   }
+
+  const mediaUrl = toAudioMediaUrl(src);
+  return mediaUrl.startsWith(MEDIA_PREFIX) ? mediaUrl : null;
 }
 
 /**
  * Return a playable URL for an audio file and report how it was resolved.
  *
- * - If the file is already cached locally, a blob URL is returned and the UI
- *   shows "Local".
- * - If the file is not yet cached, the original CDN URL is returned so the
- *   browser can stream it via HTTP range requests. A background fetch is
- *   started to cache the file for subsequent visits, and the UI shows "GET".
+ * - If the file is already cached in IndexedDB (legacy), a blob URL is returned.
+ * - Otherwise the same-origin media proxy URL is returned. The UI reports
+ *   "local" when Cache Storage already has the full file, "get" when this
+ *   first play will stream and store it.
  * - Non-HTTPS or unavailable sources fall back to the original URL and show
  *   "Direct".
  */
-export async function getCachedAudioUrlWithSource(src: string): Promise<CachedAudioResult> {
-  if (!src || typeof window === 'undefined' || !isCacheable(src)) {
+export async function getCachedAudioUrlWithSource(
+  src: string,
+  useProxy = true
+): Promise<CachedAudioResult> {
+  if (!src || typeof window === 'undefined') {
+    return { url: src, source: 'direct' };
+  }
+  const isProxyInput = src.startsWith(MEDIA_PREFIX);
+  if (!isProxyInput && !isCacheable(src)) {
     return { url: src, source: 'direct' };
   }
   try {
-    const cachedUrl = await peekCachedAudioUrl(src);
-    if (cachedUrl) return { url: cachedUrl, source: 'local' };
-
-    // A malformed entry must not be reused on every play; drop it so the
-    // background fetch can replace it with a valid audio blob.
+    // Legacy IndexedDB audio stays compatible, but we no longer write new
+    // full-track blobs there: the service worker owns audio caching now.
     const entry = await getEntry(src);
-    if (entry) await deleteEntry(src);
+    if (entry) {
+      if (entry.blob && isPlayableAudioBlob(entry.blob)) {
+        const blobUrl = URL.createObjectURL(entry.blob);
+        registerBlobUrl(blobUrl, src);
+        return { url: blobUrl, source: 'local' };
+      }
+      // A malformed entry must not be reused on every play.
+      await deleteEntry(src);
+    }
 
-    // Stream from the original URL immediately; cache in the background so the
-    // next visit can play from IndexedDB without another CDN round-trip.
-    void cacheAudioInBackground(src);
-    return { url: src, source: 'get' };
+    if (!useProxy) {
+      return { url: src, source: 'direct' };
+    }
+
+    const mediaUrl = toAudioMediaUrl(src);
+    if (!mediaUrl.startsWith(MEDIA_PREFIX)) {
+      return { url: src, source: 'direct' };
+    }
+
+    // Ask for durable storage once the user has shown intent to play.
+    void requestPersistentStorage();
+    const cached = await hasCachedMedia(mediaUrl);
+    return { url: mediaUrl, source: cached ? 'local' : 'get' };
   } catch {
-    return { url: src, source: 'direct' };
+    const mediaUrl = useProxy ? toAudioMediaUrl(src) : src;
+    return { url: mediaUrl, source: 'get' };
   }
 }
 
@@ -658,4 +727,12 @@ export async function clearAssetCache(): Promise<void> {
   } catch {
     // Ignore cleanup failures
   }
+
+  for (const blobUrl of blobUrlToOriginalSrc.keys()) {
+    URL.revokeObjectURL(blobUrl);
+  }
+  blobUrlToOriginalSrc.clear();
+  blobUrlByCacheKey.clear();
+
+  await clearMediaCache();
 }

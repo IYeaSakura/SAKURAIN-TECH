@@ -25,6 +25,11 @@ const MusicPlayer = dynamic(
   { ssr: false }
 );
 
+const GlobalLyrics = dynamic(
+  () => import('@/components/MusicPlayer/GlobalLyrics').then((m) => m.GlobalLyrics),
+  { ssr: false }
+);
+
 // 终端模式仅在切换 preset 时使用，非终端用户完全不下载这部分 JS。
 const TerminalShell = dynamic(
   () => import('@/components/terminal/TerminalShell').then((m) => m.TerminalShell),
@@ -53,6 +58,7 @@ function GlobalShell({ children }: { children: React.ReactNode }) {
 
       {/* 全局音乐播放器：挂在 layout 内，切换页面不会中断 */}
       {!hideFloatingPlayer && <MusicPlayer />}
+      {!isTerminal && <GlobalLyrics />}
     </>
   );
 }

@@ -13,13 +13,27 @@
 }
 
 .panel {
+  position: relative;
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 5%, transparent), transparent 45%),
-    var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: 0 28px 70px -40px rgba(1, 6, 22, 0.8);
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 92%, transparent), color-mix(in srgb, var(--bg-card) 78%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 28%, var(--border-subtle));
+  border-radius: 18px;
+  box-shadow:
+    0 32px 80px -40px rgba(1, 6, 22, 0.9),
+    0 0 0 1px color-mix(in srgb, var(--accent-primary) 8%, transparent) inset;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
   overflow: hidden;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 70%, transparent), transparent);
+  pointer-events: none;
 }
 
 .panelSection {
@@ -32,10 +46,14 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
-  background: color-mix(in srgb, var(--bg-card) 94%, transparent);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  box-shadow: 0 18px 40px -30px rgba(1, 6, 22, 0.75);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 8%, transparent), transparent 60%),
+    color-mix(in srgb, var(--bg-card) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 24%, var(--border-subtle));
+  border-radius: 16px;
+  box-shadow:
+    0 22px 50px -28px rgba(1, 6, 22, 0.85),
+    0 0 0 1px color-mix(in srgb, var(--accent-primary) 6%, transparent) inset;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
@@ -53,8 +71,9 @@
   overflow: hidden;
   background: var(--bg-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 14px;
   flex: none;
+  box-shadow: 0 10px 24px -18px rgba(1, 6, 22, 0.9);
 }
 .trackArt::after {
   content: '';
@@ -65,6 +84,7 @@
 }
 .trackArtPlaying {
   border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 16%, transparent);
 }
 .trackArtImage {
   width: 100%;

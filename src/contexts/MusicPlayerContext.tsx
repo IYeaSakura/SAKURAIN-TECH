@@ -23,6 +23,7 @@ import {
   getCachedAudioUrlWithSource,
   isPrefetchAllowed,
   peekCachedAudioUrl,
+  toAudioMediaUrl,
   protectAsset,
   resolveCacheKey,
   resolveOriginalSrc,
@@ -552,7 +553,9 @@ export function MusicPlayerProvider({
 
     const peeked = peekedSrcRef.current;
     const sourceUrl =
-      peeked && peeked.songSrc === target.src ? peeked.url : target.src;
+      peeked && peeked.songSrc === target.src
+        ? peeked.url
+        : toAudioMediaUrl(target.src);
 
     if (!audio.src || !isSameAudioSource(audio.src, target.src)) {
       audio.src = sourceUrl;
@@ -590,10 +593,9 @@ export function MusicPlayerProvider({
     const audio = audioRef.current;
     // A failed original URL is replaced by a mirror for this same song. The
     // override is ignored as soon as the selected song changes.
+    const usingOverride = audioUrlOverride?.songSrc === currentSong.src;
     const requestSrc =
-      audioUrlOverride?.songSrc === currentSong.src
-        ? audioUrlOverride.url
-        : currentSong.src;
+      usingOverride ? audioUrlOverride.url : currentSong.src;
 
     (async () => {
       const failedKey = resolveAudioSrc(currentSong.src);
@@ -609,7 +611,10 @@ export function MusicPlayerProvider({
       // Resolve the persistent cache first. A cache hit must not trigger any
       // CDN request, so cached tracks start instantly and still play when the
       // network is unavailable.
-      const { url: cachedSrc, source } = await getCachedAudioUrlWithSource(requestSrc);
+      const { url: cachedSrc, source } = await getCachedAudioUrlWithSource(
+        requestSrc,
+        !usingOverride
+      );
       if (cancelled) return;
 
       // Playback never needs CORS any more (no audio analysis); keep the element
@@ -622,7 +627,6 @@ export function MusicPlayerProvider({
       // origin). When no mirror override is in play the sources are compared by
       // normalized path, because a blob URL handed out by the gesture handler
       // and the one resolved here come from the same cache entry.
-      const usingOverride = requestSrc !== currentSong.src;
       const alreadyLoaded = usingOverride
         ? audio.src === cachedSrc
         : isSameAudioSource(audio.src, cachedSrc);
@@ -658,7 +662,7 @@ export function MusicPlayerProvider({
       }
 
       audio.src = cachedSrc;
-      if (cachedSrc !== requestSrc) {
+      if (cachedSrc.startsWith('blob:')) {
         audioBlobUrlRef.current = cachedSrc;
       }
       audio.load();
@@ -774,7 +778,7 @@ export function MusicPlayerProvider({
           preloadBlobUrlRef.current = null;
         }
         preloadRef.current.src = cachedSrc;
-        if (cachedSrc !== nextSong.src) {
+        if (cachedSrc.startsWith('blob:')) {
           preloadBlobUrlRef.current = cachedSrc;
         }
         preloadRef.current.load();

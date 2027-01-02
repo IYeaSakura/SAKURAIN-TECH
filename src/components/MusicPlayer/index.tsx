@@ -9,7 +9,7 @@
  * full controls.
  */
 
-import { useMemo, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { ListMusic, Mic2, Pause, Play, X } from 'lucide-react';
@@ -20,7 +20,7 @@ import { TransportControls } from './shared/TransportControls';
 import { VolumeControl } from './shared/VolumeControl';
 import { PlaylistItem } from './shared/PlaylistItem';
 import { TrackArt } from './shared/TrackArt';
-import { formatTime, getActiveLyric, getModeConfig } from './shared/player-utils';
+import { formatTime, getModeConfig } from './shared/player-utils';
 import type { Song } from '@/contexts/MusicPlayerContext';
 
 
@@ -80,7 +80,6 @@ export function MusicPlayer() {
     currentNumber,
     totalSongs,
     currentSong,
-    currentLyrics,
     playlistLoading,
     playlist,
     playMode,
@@ -101,10 +100,6 @@ export function MusicPlayer() {
     togglePlaylist,
   } = player;
 
-  const activeLyric = useMemo(
-    () => getActiveLyric(currentLyrics, currentTime),
-    [currentLyrics, currentTime]
-  );
   const progressPercent = duration ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   // Skip rendering on mobile, while loading playlist, on the music page,
@@ -182,7 +177,7 @@ export function MusicPlayer() {
           initial={animationEnabled ? { opacity: 0, y: 20 } : undefined}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed right-4 sm:right-6 z-[100] w-[min(300px,calc(100vw-2rem))]"
+          className="fixed right-4 sm:right-6 z-[100] w-[min(320px,calc(100vw-2rem))]"
           style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         >
           <div className={`${styles.panel} overflow-hidden`}>
@@ -255,25 +250,6 @@ export function MusicPlayer() {
                   </p>
                 </div>
               </div>
-
-              {/* Inline lyrics line */}
-              <AnimatePresence>
-                {showLyrics && activeLyric && (
-                  <motion.div
-                    initial={animationEnabled ? { opacity: 0, height: 0 } : undefined}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden"
-                  >
-                    <div
-                      className={`${styles.chip} ${styles.chipAccent} mt-3 w-full justify-center px-2 py-1.5 text-center text-xs`}
-                    >
-                      <span className="truncate">{activeLyric}</span>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
 
               {/* Error message */}
               {error && (
