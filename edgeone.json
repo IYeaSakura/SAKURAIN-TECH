@@ -28,6 +28,10 @@
       "destination": "/docs"
     },
     {
+      "source": "/media/stream/:filename",
+      "destination": "https://api.sakurain.net/api/media/stream/:filename"
+    },
+    {
       "source": "/feed.xml",
       "destination": "https://api.sakurain.net/feed.xml"
     },
