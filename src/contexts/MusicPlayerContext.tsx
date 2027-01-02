@@ -534,11 +534,14 @@ export function MusicPlayerProvider({
           }
           peekedBlobUrlRef.current = url;
         }
-        peekedSrcRef.current = { songSrc, url: url || songSrc };
+        // A cache miss must still go through the same-origin stream proxy; handing
+        // the raw CDN URL to the gesture handler made the first tap bypass the
+        // proxy and, on some mobile WebViews, stay silent.
+        peekedSrcRef.current = { songSrc, url: toAudioMediaUrl(url || songSrc) };
       })
       .catch(() => {
         if (cancelled) return;
-        peekedSrcRef.current = { songSrc, url: songSrc };
+        peekedSrcRef.current = { songSrc, url: toAudioMediaUrl(songSrc) };
       });
 
     return () => {
