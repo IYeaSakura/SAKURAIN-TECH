@@ -10,7 +10,7 @@ export const dynamic = 'force-static';
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'SAKURAIN',
+    name: 'SAKURAIN | 2027',
     short_name: 'SAKURAIN',
     description:
       'SAKURAIN personal site — algorithmic game theory, quant systems, web engineering and a few delightful things.',

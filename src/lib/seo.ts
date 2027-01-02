@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
  */
 
 export const SITE_URL = 'https://sakurain.net';
-export const SITE_NAME = 'SAKURAIN';
+export const SITE_NAME = 'SAKURAIN | 2027';
 export const DEFAULT_DESCRIPTION =
   'SAKURAIN 的个人主页：算法博弈论、量化系统、Web 工程，以及一些没用的好玩东西。';
 export const OG_IMAGE = '/image/og-cover.png';
@@ -41,7 +41,7 @@ export function buildMetadata({
   tags,
 }: PageMetadataInput): Metadata {
   const canonical = `${SITE_URL}${path}`;
-  const fullTitle = path === '/' ? `${SITE_NAME} | 2026` : `${title} — ${SITE_NAME}`;
+  const fullTitle = path === '/' ? SITE_NAME : `${title} — ${SITE_NAME}`;
 
   return {
     title: fullTitle,

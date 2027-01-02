@@ -6,7 +6,7 @@
  * 以后统一从这里取，别再在组件里写死。
  */
 export const SITE_META = {
-  name: 'SAKURAIN',
+  name: 'SAKURAIN | 2027',
   author: 'Hosakii.Wayn',
   handle: '@IYeaSakura',
   email: 'Yae_SakuRain@outlook.com',

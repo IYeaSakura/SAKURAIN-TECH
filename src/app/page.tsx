@@ -12,7 +12,7 @@ import { fetchApiJson, readPublicJson } from '@/lib/build-data';
  * 浏览器端仍会向 sakurain-api 刷新到最新数据。
  */
 export const metadata: Metadata = {
-  title: 'SAKURAIN | 2026',
+  title: 'SAKURAIN | 2027',
   description:
     'SAKURAIN 的个人主页：算法博弈论、量化系统、Web 工程，以及一些没用的好玩东西。',
 };

@@ -6,7 +6,7 @@ import type { Dictionary } from '../types';
 
 export const en: Dictionary = {
   meta: {
-    title: 'SAKURAIN | 2026',
+    title: 'SAKURAIN | 2027',
     description:
       'SAKURAIN personal brand site — a practical, insightful and fun portal for tech creators.',
   },

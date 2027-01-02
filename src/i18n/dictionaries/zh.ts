@@ -6,7 +6,7 @@ import type { Dictionary } from '../types';
 
 export const zh: Dictionary = {
   meta: {
-    title: 'SAKURAIN | 2026',
+    title: 'SAKURAIN | 2027',
     description: 'SAKURAIN 个人品牌站 —— 有用、有料、有趣的技术创作者门户。',
   },
   nav: {
