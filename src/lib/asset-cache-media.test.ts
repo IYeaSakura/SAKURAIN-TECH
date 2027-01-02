@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { toAudioMediaUrl } from './asset-cache';
+import { resolveCacheKey, toAudioMediaUrl } from './asset-cache';
 
 describe('toAudioMediaUrl', () => {
   it('maps a music CDN URL onto the same-origin proxy', () => {
@@ -20,5 +20,19 @@ describe('toAudioMediaUrl', () => {
     expect(toAudioMediaUrl('https://music.sakurain.net/other/foo.mp3')).toBe(
       'https://music.sakurain.net/other/foo.mp3'
     );
+  });
+});
+
+describe('resolveCacheKey', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('maps the stream proxy and the CDN URL to the same key', () => {
+    vi.stubGlobal('window', { location: { href: 'https://sakurain.net/music' } });
+    expect(resolveCacheKey('/media/stream/%E6%99%B4%E5%A4%A9.mp3')).toBe('/mp3/%E6%99%B4%E5%A4%A9.mp3');
+    expect(
+      resolveCacheKey('https://music.sakurain.net/music/mp3/%E6%99%B4%E5%A4%A9.mp3')
+    ).toBe('/mp3/%E6%99%B4%E5%A4%A9.mp3');
   });
 });

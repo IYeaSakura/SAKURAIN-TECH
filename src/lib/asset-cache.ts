@@ -188,6 +188,11 @@ function normalizeCacheKey(url: string): string {
   try {
     const parsed = new URL(url, window.location.href);
     const pathname = parsed.pathname;
+    // The streaming proxy is the same asset as the CDN URL; normalise it to the
+    // /mp3/... key so timeupdate/metadata checks compare equal.
+    if (pathname.startsWith(MEDIA_PREFIX)) {
+      return `/mp3/${pathname.slice(MEDIA_PREFIX.length)}`;
+    }
     const match = pathname.match(/\/(mp3|lyric|music-covers)\/.*$/);
     // Backend endpoints such as /api/lyric?name=... rely on the query string to
     // identify the resource; dropping it would collapse every lyric into one
