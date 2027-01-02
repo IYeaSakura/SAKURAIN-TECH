@@ -38,7 +38,7 @@
     {
       "source": "/feed.json",
       "destination": "https://api.sakurain.net/feed.json"
-    },
+    }
   ],
   "caches": [
     {
