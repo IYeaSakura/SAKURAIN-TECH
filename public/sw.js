@@ -5,7 +5,7 @@
  * - 导航请求 network-first，断网时回退到已缓存页面，再不行给 /offline.html。
  * - 构建产物（/_next/static、字体）cache-first，部署后靠新的缓存版本失效。
  * - 图片 stale-while-revalidate。
- * - 音乐走 /media/mp3/* 同源代理：首次播放边下边存，之后按 Range 从本地
+ * - 音乐走 /media/stream/* 同源代理：首次播放边下边存，之后按 Range 从本地
  *   返回，避免重复消耗 CDN 流量。音频缓存不随版本号清理，保持永久可用。
  * - 其它 API 和 Range 请求不缓存，交给浏览器。
  *
@@ -16,7 +16,7 @@ const SHELL_CACHE = `sakurain-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `sakurain-runtime-${CACHE_VERSION}`;
 // 固定名字：音频是全站长期离线资源，不能因为前端发版就被清掉。
 const MEDIA_CACHE = 'sakurain-media-v1';
-const MEDIA_PREFIX = '/media/mp3/';
+const MEDIA_PREFIX = '/media/stream/';
 
 const CORE_ASSETS = [
   '/',

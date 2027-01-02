@@ -1,7 +1,7 @@
 /**
  * Client-side persistent cache for COS-hosted music assets.
  *
- * Audio streams once through the same-origin /media/mp3/* proxy while the
+ * Audio streams once through the same-origin /media/stream/* proxy while the
  * service worker stores the complete file in Cache Storage. Later plays are
  * served locally with Range support and never touch the CDN again. Cover
  * images and lyric text still use IndexedDB. Audio is kept indefinitely and
@@ -14,7 +14,7 @@ const DB_NAME = 'sakurain-asset-cache';
 const DB_VERSION = 2;
 const STORE_NAME = 'assets';
 const MEDIA_CACHE = 'sakurain-media-v1';
-const MEDIA_PREFIX = '/media/mp3/';
+const MEDIA_PREFIX = '/media/stream/';
 
 const LIMITS = {
   audio: 512 * 1024 * 1024,

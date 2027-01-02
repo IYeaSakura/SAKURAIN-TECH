@@ -1,6 +1,5 @@
 const UPSTREAM_ORIGIN = 'https://music.sakurain.net';
 const UPSTREAM_PREFIX = '/music/mp3/';
-const AUDIO_PREFIX = '/media/mp3/';
 const CACHE_HEADERS = 'public, max-age=2592000, immutable';
 
 function fail(status, message) {
@@ -18,7 +17,7 @@ export async function onRequest(context) {
 
   let filename;
   try {
-    const match = new URL(request.url).pathname.match(/^\/media\/mp3\/(.+)$/);
+    const match = new URL(request.url).pathname.match(/^\/media\/stream\/(.+)$/);
     if (!match) return fail(404, 'Not Found');
     filename = decodeURIComponent(match[1]);
   } catch {

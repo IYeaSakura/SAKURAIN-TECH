@@ -58,7 +58,7 @@
       "cacheTtl": 2592000
     },
     {
-      "source": "/media/mp3/*",
+      "source": "/media/stream/*",
       "cacheTtl": 2592000
     },
     {
@@ -178,7 +178,7 @@
       ]
     },
     {
-      "source": "/media/mp3/*",
+      "source": "/media/stream/*",
       "headers": [
         {
           "key": "Cache-Control",
