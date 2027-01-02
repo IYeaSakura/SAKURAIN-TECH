@@ -153,7 +153,6 @@ export interface Dictionary {
     systemVolume: string;
     clickToRetry: string;
     playMode: string;
-    bottomLyrics: string;
     collapse: string;
     trackNumber: string;
     backToHome: string;

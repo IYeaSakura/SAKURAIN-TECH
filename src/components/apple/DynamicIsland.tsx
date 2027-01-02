@@ -37,7 +37,6 @@ import {
   Camera,
   Pin,
   PinOff,
-  Mic2,
 } from 'lucide-react';
 import {
   useMusicPlayer,
@@ -511,19 +510,6 @@ export function DynamicIsland() {
                     <SkipForward className="w-4 h-4" />
                   </button>
                 </div>
-                <button
-                  onClick={player.toggleLyrics}
-                  className="mt-2 w-full flex items-center justify-center gap-2 p-2 border-2 transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
-                  style={{
-                    borderColor: player.showLyrics ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                    color: player.showLyrics ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                  }}
-                >
-                  <Mic2 className="w-4 h-4" />
-                  <span className="text-[11px] font-bold uppercase" style={{ fontFamily: 'var(--font-mono)' }}>
-                    {t.music.bottomLyrics}
-                  </span>
-                </button>
               </div>
 
               {/* System toggles */}

@@ -11,7 +11,7 @@
  * Time labels are rendered by each player so the two very different layouts
  * stay untouched.
  */
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { formatTime } from './player-utils';
 import styles from '../player.module.css';
@@ -32,10 +32,13 @@ export function ProgressSlider({
   onSeek,
   className = '',
 }: ProgressSliderProps) {
-  const progressPercent = duration ? (currentTime / duration) * 100 : 0;
+  const [dragTime, setDragTime] = useState<number | null>(null);
+  const dragTimeRef = useRef<number | null>(null);
+  const draggingRef = useRef(false);
+  const displayedTime = dragTime ?? currentTime;
+  const progressPercent = duration ? (displayedTime / duration) * 100 : 0;
   const bufferedPercent = duration ? (buffered / duration) * 100 : 0;
   const barRef = useRef<HTMLDivElement>(null);
-  const draggingRef = useRef(false);
 
   const seekTo = useCallback(
     (clientX: number) => {
@@ -44,21 +47,27 @@ export function ProgressSlider({
       const rect = el.getBoundingClientRect();
       if (!rect.width) return;
       const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      onSeek(percent * duration);
+      const next = percent * duration;
+      // While the pointer is down the bar shows the drag position immediately;
+      // the audio element is only seeked once on release, so dragging never
+      // fights timeupdate and the handle never snaps back mid-gesture.
+      dragTimeRef.current = next;
+      setDragTime(next);
+      return next;
     },
-    [duration, onSeek]
+    [duration]
   );
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!duration) return;
       draggingRef.current = true;
+      seekTo(e.clientX);
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
         // Pointer capture is an optimisation; dragging still works without it.
       }
-      seekTo(e.clientX);
     },
     [duration, seekTo]
   );
@@ -71,8 +80,27 @@ export function ProgressSlider({
     [seekTo]
   );
 
-  const endDrag = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+  const endDrag = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      const target = dragTimeRef.current;
+      dragTimeRef.current = null;
+      setDragTime(null);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Already released.
+      }
+      if (target !== null) onSeek(target);
+    },
+    [onSeek]
+  );
+
+  const cancelDrag = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = false;
+    dragTimeRef.current = null;
+    setDragTime(null);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -103,12 +131,12 @@ export function ProgressSlider({
       aria-label="Seek"
       aria-valuemin={0}
       aria-valuemax={Math.round(duration)}
-      aria-valuenow={Math.round(currentTime)}
-      aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}`}
+      aria-valuenow={Math.round(displayedTime)}
+      aria-valuetext={`${formatTime(displayedTime)} / ${formatTime(duration)}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerCancel={cancelDrag}
       onKeyDown={handleKeyDown}
       className={`${styles.seekBar} cursor-pointer focus:outline-none ${className}`.trim()}
     >

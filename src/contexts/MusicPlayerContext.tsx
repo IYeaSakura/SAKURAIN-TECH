@@ -94,7 +94,6 @@ interface MusicPlayerState {
   playlistLoading: boolean;
   playlist: Song[];
   playMode: PlayMode;
-  showLyrics: boolean;
   showPlaylist: boolean;
   systemPaused: boolean;
   currentAudioSource: AudioSource;
@@ -112,7 +111,6 @@ interface MusicPlayerActions {
   seek: (time: number) => void;
   playSong: (id: string) => void;
   cyclePlayMode: () => void;
-  toggleLyrics: () => void;
   togglePlaylist: () => void;
 }
 
@@ -149,7 +147,6 @@ export function MusicPlayerProvider({
   const [shuffledOrder, setShuffledOrder] = useState<number[]>([]);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [playMode, setPlayMode] = useState<PlayMode>('shuffle');
-  const [showLyrics, setShowLyrics] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   // Defer audio loading until first user interaction to avoid 404 storms
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
@@ -314,8 +311,19 @@ export function MusicPlayerProvider({
     const handleLoadedMetadata = () => {
       const src = audio.currentSrc || audio.src;
       if (!isSameAudioSource(src, currentSongRef.current.src)) return;
-      setDuration(audio.duration);
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration);
+      }
       setIsLoading(false);
+    };
+    const handleDurationChange = () => {
+      const src = audio.currentSrc || audio.src;
+      if (!isSameAudioSource(src, currentSongRef.current.src)) return;
+      // Streaming sources can report Infinity until enough bytes arrive; only
+      // accept a finite duration, otherwise the seek bar's scale is unusable.
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration);
+      }
     };
     const handleEnded = () => handleNextRef.current();
     const handleError = () => {
@@ -455,6 +463,7 @@ export function MusicPlayerProvider({
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('durationchange', handleDurationChange);
     audio.addEventListener('ended', handleEnded);
     audio.addEventListener('error', handleError);
     audio.addEventListener('canplay', handleCanPlay);
@@ -470,6 +479,7 @@ export function MusicPlayerProvider({
     return () => {
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('durationchange', handleDurationChange);
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('canplay', handleCanPlay);
@@ -974,10 +984,6 @@ export function MusicPlayerProvider({
     );
   }, []);
 
-  const toggleLyrics = useCallback(() => {
-    setShowLyrics((prev) => !prev);
-  }, []);
-
   const togglePlaylist = useCallback(() => {
     setShowPlaylist((prev) => !prev);
   }, []);
@@ -1091,7 +1097,6 @@ export function MusicPlayerProvider({
       playlistLoading,
       playlist,
       playMode,
-      showLyrics,
       showPlaylist,
       systemPaused,
       currentAudioSource,
@@ -1111,7 +1116,6 @@ export function MusicPlayerProvider({
       seek,
       playSong,
       cyclePlayMode,
-      toggleLyrics,
       togglePlaylist,
       audioRef,
     }),
@@ -1133,7 +1137,6 @@ export function MusicPlayerProvider({
       playlistLoading,
       playlist,
       playMode,
-      showLyrics,
       showPlaylist,
       systemPaused,
       currentAudioSource,
@@ -1143,7 +1146,6 @@ export function MusicPlayerProvider({
       seek,
       playSong,
       cyclePlayMode,
-      toggleLyrics,
       togglePlaylist,
     ]
   );

@@ -144,7 +144,6 @@ export const zh: Dictionary = {
     systemVolume: '系统音量',
     clickToRetry: '{error} — 点击重试',
     playMode: '切换播放顺序',
-    bottomLyrics: '底部歌词',
     collapse: '收起',
     trackNumber: '序号',
     backToHome: '返回首页',

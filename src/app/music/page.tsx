@@ -43,7 +43,15 @@ import styles from '@/components/MusicPlayer/player.module.css';
 
 const LYRIC_FONT_SIZES = ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl'];
 
-function LyricsPanel({ lyrics, currentTime }: { lyrics: LyricLine[] | undefined; currentTime: number }) {
+function LyricsPanel({
+  lyrics,
+  currentTime,
+  onSeek,
+}: {
+  lyrics: LyricLine[] | undefined;
+  currentTime: number;
+  onSeek: (time: number) => void;
+}) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -97,9 +105,19 @@ function LyricsPanel({ lyrics, currentTime }: { lyrics: LyricLine[] | undefined;
     const el = containerRef.current;
     if (!el) return;
     const active = el.querySelector(`[data-lyric-index="${activeIndex}"]`) as HTMLElement | null;
-    if (active) {
-      active.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (!active) return;
+    // Scroll only this lyric column. scrollIntoView() also walks every
+    // scrollable ancestor, which can nudge the cover/header on short viewports.
+    const containerRect = el.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const target =
+      el.scrollTop +
+      (activeRect.top - containerRect.top) -
+      (el.clientHeight - activeRect.height) / 2;
+    el.scrollTo({
+      top: Math.max(0, target),
+      behavior: 'smooth',
+    });
   }, [activeIndex]);
 
   return (
@@ -155,6 +173,19 @@ function LyricsPanel({ lyrics, currentTime }: { lyrics: LyricLine[] | undefined;
               <motion.p
                 key={`${index}-${line.text}`}
                 data-lyric-index={index}
+                role={typeof line.time === 'number' ? 'button' : undefined}
+                tabIndex={typeof line.time === 'number' ? 0 : undefined}
+                aria-current={isActive ? 'true' : undefined}
+                onClick={() => {
+                  if (typeof line.time === 'number') onSeek(line.time);
+                }}
+                onKeyDown={(event) => {
+                  if (typeof line.time !== 'number') return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onSeek(line.time);
+                  }
+                }}
                 animate={{
                   opacity: isActive ? 1 : 0.45,
                   x: isActive ? 4 : 0,
@@ -162,7 +193,9 @@ function LyricsPanel({ lyrics, currentTime }: { lyrics: LyricLine[] | undefined;
                 transition={{ duration: 0.2 }}
                 className={`${styles.lyricLine} ${isActive ? styles.lyricLineActive : ''} ${
                   LYRIC_FONT_SIZES[scaleIndex] ?? 'text-base'
-                } leading-relaxed ${centered ? 'text-center' : 'text-left'}`}
+                } leading-relaxed ${centered ? 'text-center' : 'text-left'} ${
+                  typeof line.time === 'number' ? 'cursor-pointer' : ''
+                }`}
                 style={{
                   color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
                   fontFamily: isActive ? 'var(--font-mono)' : 'inherit',
@@ -375,7 +408,7 @@ export default function MusicPage() {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="flex-1 min-h-0 lg:flex-1"
           >
-            <LyricsPanel lyrics={currentLyrics} currentTime={currentTime} />
+            <LyricsPanel lyrics={currentLyrics} currentTime={currentTime} onSeek={seek} />
           </motion.section>
         </div>
 

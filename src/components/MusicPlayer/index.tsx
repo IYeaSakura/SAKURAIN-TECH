@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-import { ListMusic, Mic2, Pause, Play, X } from 'lucide-react';
+import { ListMusic, Pause, Play, X } from 'lucide-react';
 import styles from './player.module.css';
 import { useAnimationEnabled, useMusicPlayer, useStylePreset, useTranslation } from '@/hooks';
 import { ProgressSlider } from './shared/ProgressSlider';
@@ -83,7 +83,6 @@ export function MusicPlayer() {
     playlistLoading,
     playlist,
     playMode,
-    showLyrics,
     showPlaylist,
     togglePlay,
     next,
@@ -96,7 +95,6 @@ export function MusicPlayer() {
     playSong,
     cyclePlayMode,
     currentAudioSource,
-    toggleLyrics,
     togglePlaylist,
   } = player;
 
@@ -211,14 +209,6 @@ export function MusicPlayer() {
                   title={t.music.playlist}
                 >
                   <ListMusic className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={toggleLyrics}
-                  className={`${styles.iconButton} ${showLyrics ? styles.iconButtonActive : ''} p-1.5`}
-                  style={{ color: showLyrics ? 'var(--accent-primary)' : 'var(--text-muted)' }}
-                  title={t.music.bottomLyrics}
-                >
-                  <Mic2 className="w-4 h-4" />
                 </button>
                 <button
                   onClick={close}

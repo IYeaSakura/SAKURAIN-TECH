@@ -145,7 +145,6 @@ export const en: Dictionary = {
     systemVolume: 'System volume',
     clickToRetry: '{error} — click to retry',
     playMode: 'Play mode',
-    bottomLyrics: 'Bottom lyrics',
     collapse: 'Collapse',
     trackNumber: 'Track',
     backToHome: 'Back to Home',
