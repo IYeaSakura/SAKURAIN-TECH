@@ -121,6 +121,7 @@ export const zh: Dictionary = {
     enlargeLyrics: '放大歌词',
     alignCenter: '居中',
     alignLeft: '左对齐',
+    lyricsPausedHint: '3 秒后回到当前',
     closePlaylist: '关闭播放列表',
     previous: '上一首',
     next: '下一首',

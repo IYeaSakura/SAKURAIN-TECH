@@ -122,6 +122,7 @@ export const en: Dictionary = {
     enlargeLyrics: 'Enlarge lyrics',
     alignCenter: 'Center align',
     alignLeft: 'Left align',
+    lyricsPausedHint: 'Back to current in 3s',
     closePlaylist: 'Close playlist',
     previous: 'Previous',
     next: 'Next',

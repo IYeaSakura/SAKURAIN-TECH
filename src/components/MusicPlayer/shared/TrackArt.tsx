@@ -15,9 +15,16 @@ interface TrackArtProps {
   song: Song;
   isPlaying?: boolean;
   className?: string;
+  /** Draw only the artwork, without the shared rounded border/shadow frame. */
+  plain?: boolean;
 }
 
-export function TrackArt({ song, isPlaying = false, className = '' }: TrackArtProps) {
+export function TrackArt({
+  song,
+  isPlaying = false,
+  className = '',
+  plain = false,
+}: TrackArtProps) {
   const [src, setSrc] = useState('');
 
   useEffect(() => {
@@ -45,6 +52,7 @@ export function TrackArt({ song, isPlaying = false, className = '' }: TrackArtPr
   return (
     <div
       className={`${styles.trackArt} ${isPlaying ? styles.trackArtPlaying : ''} ${className}`.trim()}
+      data-plain={plain || undefined}
     >
       {src ? (
         <img

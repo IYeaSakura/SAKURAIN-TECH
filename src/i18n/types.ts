@@ -130,6 +130,7 @@ export interface Dictionary {
     enlargeLyrics: string;
     alignCenter: string;
     alignLeft: string;
+    lyricsPausedHint: string;
     closePlaylist: string;
     previous: string;
     next: string;
