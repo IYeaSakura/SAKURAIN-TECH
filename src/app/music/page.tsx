@@ -501,7 +501,7 @@ export default function MusicPage() {
               }`}
               aria-hidden="true"
             />
-            <div className={pageStyles.coverFrame}>
+            <div key={currentSong.id} className={pageStyles.coverFrame}>
               <TrackArt
                 key={currentSong.id}
                 song={currentSong}
@@ -515,7 +515,7 @@ export default function MusicPage() {
           <div className={pageStyles.trackInfo}>
             <span className={pageStyles.trackKicker}>
               <span className={pageStyles.trackDot} aria-hidden="true" />
-              {t.music.nowPlaying}
+              {isPlaying ? t.music.playing : t.music.paused}
             </span>
             <h1 className={pageStyles.trackTitle}>{currentSong.title}</h1>
             <p className={pageStyles.trackArtist}>{currentSong.artist}</p>
